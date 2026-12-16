@@ -54,7 +54,7 @@ select,input[type=range],input[type=text],input[type=time],textarea{font:inherit
 <body>
 <main>
 <h1>مرتّب المذاكرة</h1>
-<p class="sub">هندسة تقنيات الذكاء الاصطناعي – المرحلة الثانية – 2026/2027</p>
+<p class="sub" id="sb"></p>
 <nav role="tablist" id="tabs"></nav>
 <div id="view"></div>
 </main>
@@ -86,10 +86,10 @@ var LEC=[
 {d:3,s:510,e:630,x:"mp",k:"نظري",p:"م. مجتبى علي",r:"Hall 9"},
 {d:3,s:630,e:720,x:"mp",k:"عملي",p:"م. مجتبى علي",r:"Lab 14"},
 {d:3,s:750,e:810,x:"qur",k:"نظري",p:"",r:"Hall 9"}];
-var S={tab:"today",hours:12,w:{},log:{},plan:null,sel:"dsa",len:45,notify:false};
+var S={tab:"today",hours:12,w:{},log:{},plan:null,sel:"dsa",len:45,notify:false,info:{dept:"هندسة تقنيات الذكاء الاصطناعي",stage:"المرحلة الثانية",shift:"صباحي",grp:""}};
 var sub=function(id){return SUBJ.filter(function(s){return s.id===id})[0]};
-function ld(){try{var v=localStorage.getItem("planner1");if(v){var o=JSON.parse(v);S.hours=o.hours||12;S.w=o.w||{};S.log=o.log||{};S.len=o.len||45;S.t=o.t||0;if(o.lec&&o.subj){try{applyData(o)}catch(x){}}}}catch(e){}}
-function pack(){return {hours:S.hours,w:S.w,log:S.log,len:S.len,subj:SUBJ,lec:LEC,t:S.t||0}}
+function ld(){try{var v=localStorage.getItem("planner1");if(v){var o=JSON.parse(v);S.hours=o.hours||12;S.w=o.w||{};S.log=o.log||{};S.len=o.len||45;S.t=o.t||0;if(o.info)setInfo(o.info);if(o.lec&&o.subj){try{applyData(o)}catch(x){}}}}catch(e){}}
+function pack(){return {hours:S.hours,w:S.w,log:S.log,len:S.len,subj:SUBJ,lec:LEC,info:S.info,t:S.t||0}}
 function persist(){try{localStorage.setItem("planner1",JSON.stringify(pack()))}catch(e){}}
 var SYNC={ref:null,timer:0};
 function setSt(t){var e=document.getElementById("st");if(e)e.textContent=t}
@@ -97,7 +97,7 @@ function sv(){S.t=Date.now();persist();pushSoon()}
 function pushSoon(){if(!SYNC.ref)return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(function(){try{SYNC.ref.set({json:JSON.stringify(pack()),t:S.t}).then(function(){setSt("متزامن مع حسابك على كل أجهزتك")},function(){setSt("تعذّرت المزامنة، البيانات محفوظة على هذا الجهاز")})}catch(e){}},800)}
 function applyRemote(r){
  try{var o=JSON.parse(r.json);S.hours=o.hours||12;S.w=o.w||{};S.log=o.log||{};S.len=o.len||45;
-  if(o.lec&&o.subj)applyData(o);
+  if(o.info)setInfo(o.info);if(o.lec&&o.subj)applyData(o);
   S.t=+r.t;persist();genPlan();
   var a=document.activeElement;
   if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!tm.end)render()}catch(e){}}
@@ -239,7 +239,7 @@ function render(){
  n.innerHTML=TABS.map(function(t){return '<button role="tab" data-t="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+'</button>'}).join("");
  var v=document.getElementById("view");
  v.innerHTML={today:vToday,week:vWeek,plan:vPlan,timer:vTimer,edit:vEdit}[S.tab]();
- if(tm.end&&S.tab==="timer")tick()}
+ hdr();if(tm.end&&S.tab==="timer")tick()}
 document.addEventListener("click",function(e){
  var b=e.target.closest("button");if(!b)return;
  if(b.dataset.t){S.tab=b.dataset.t;render();return}
@@ -285,7 +285,7 @@ function opt(v,t,s){return '<option value="'+v+'"'+(s?" selected":"")+'>'+t+'</o
 function vEdit(){
  var ed=S.edi!=null&&LEC[S.edi]?LEC[S.edi]:null;
  var e=ed||{d:6,s:510,e:570,x:SUBJ.length?SUBJ[0].id:"",k:"نظري",p:"",r:""};
- var h='<div class="card"><b>'+(ed?"تعديل محاضرة":"إضافة محاضرة")+'</b><div class="w" style="margin-top:10px">';
+ var h='<div class="card"><b>بيانات الدراسة</b><div class="w" style="margin-top:10px"><label for="i_d">القسم</label><input type="text" id="i_d" value="'+S.info.dept+'"><label for="i_s">المرحلة</label><input type="text" id="i_s" value="'+S.info.stage+'"><label for="i_h">الدوام</label><select id="i_h">'+opt("صباحي","صباحي",S.info.shift==="صباحي")+opt("مسائي","مسائي",S.info.shift==="مسائي")+'</select><label for="i_g">المجموعة</label><input type="text" id="i_g" value="'+S.info.grp+'"></div></div><div class="card"><b>'+(ed?"تعديل محاضرة":"إضافة محاضرة")+'</b><div class="w" style="margin-top:10px">';
  h+='<label for="e_d">اليوم</label><select id="e_d">'+ORDER.map(function(d){return opt(d,DAYN[d],d===e.d)}).join("")+'</select>';
  h+='<label for="e_x">المادة</label><select id="e_x">'+SUBJ.map(function(s){return opt(s.id,s.n,s.id===e.x)}).join("")+'</select>';
  h+='<label for="e_n">أو مادة جديدة</label><input type="text" id="e_n" placeholder="اسم المادة">';
@@ -303,7 +303,7 @@ function vEdit(){
   ix.forEach(function(i){var l=LEC[i],sb=sub(l.x);
    h+='<div class="lec" style="--c:'+sb.c+'"><i></i><div style="flex:1"><div class="t">'+sb.n+' <span class="tag">'+l.k+'</span></div><div class="m">'+f(l.s)+' – '+f(l.e)+(l.r?' · '+l.r:'')+'</div></div><div class="row" style="margin:0"><button class="btn ghost" data-act="edit" data-i="'+i+'">تعديل</button><button class="btn ghost" data-act="del" data-i="'+i+'">حذف</button></div></div>'})});
  if(!LEC.length)h+='<div class="card empty">الجدول فارغ. أضف أول محاضرة من فوق.</div>';
- h+='<h2>مشاركة الجدول</h2><div class="card"><textarea id="ex" rows="5" style="width:100%;direction:ltr">'+JSON.stringify({subj:SUBJ,lec:LEC})+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn ghost" data-act="copy">نسخ</button><button class="btn ghost" data-act="imp">استيراد</button><button class="btn ghost" data-act="rst">الجدول الأصلي</button></div></div>';
+ h+='<h2>مشاركة الجدول</h2><div class="card"><textarea id="ex" rows="5" style="width:100%;direction:ltr">'+JSON.stringify({subj:SUBJ,lec:LEC,info:S.info})+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn ghost" data-act="copy">نسخ</button><button class="btn ghost" data-act="imp">استيراد</button><button class="btn ghost" data-act="rst">الجدول الأصلي</button></div></div>';
  return h}
 function after(m){S.edi=null;prune();sv();genPlan();render();if(m)toast(m)}
 document.addEventListener("click",function(ev){
@@ -321,8 +321,11 @@ document.addEventListener("click",function(ev){
  else if(a==="cancel"){S.edi=null;render()}
  else if(a==="del"){LEC.splice(+b.dataset.i,1);after("انحذفت المحاضرة")}
  else if(a==="copy"){var t=document.getElementById("ex");t.select();try{navigator.clipboard.writeText(t.value).then(function(){toast("اننسخ الجدول")},function(){toast("حدد النص وانسخه يدوياً")})}catch(x){toast("حدد النص وانسخه يدوياً")}}
- else if(a==="imp"){try{applyData(JSON.parse(g("ex")));after("انستورد الجدول")}catch(x){toast("النص غير صالح. تأكد انك نسخته كامل")}}
+ else if(a==="imp"){try{var jo=JSON.parse(g("ex"));applyData(jo);if(jo.info)setInfo(jo.info);after("انستورد الجدول")}catch(x){toast("النص غير صالح. تأكد انك نسخته كامل")}}
  else if(a==="rst"){applyData(JSON.parse(DEF));after("رجع الجدول الأصلي")}});
+function setInfo(o){["dept","stage","shift","grp"].forEach(function(k){if(typeof o[k]==="string")S.info[k]=clean(o[k]).trim()})}
+function hdr(){var e=document.getElementById("sb");if(e)e.textContent=[S.info.dept,S.info.stage,S.info.shift,S.info.grp?"المجموعة "+S.info.grp:""].filter(Boolean).join(" – ")}
+document.addEventListener("change",function(ev){var t=ev.target,m={i_d:"dept",i_s:"stage",i_h:"shift",i_g:"grp"};if(m[t.id]){S.info[m[t.id]]=clean(t.value).trim();sv();hdr()}});
 ld();genPlan();render();initSync();
 </script>
 </body>
